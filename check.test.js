@@ -20,6 +20,9 @@ test('secrets: found in env, headers, arguments and addresses', () => {
     { command: 'node', args: ['s.js', 'postgres://app:hunter2@db.local/shop'] },
     { command: 'node', args: ['s.js'], env: { DATABASE_URL: 'postgres://app:hunter2@db.local/shop' } },
     { url: 'https://x.dev/mcp?api_key=abcdef123456' },
+    { command: 'npx', args: ['mcp-remote@0.1.29', 'https://x.dev/mcp', '--header', 'Authorization: Bearer abcdef123456'] },
+    { command: 'npx', args: ['mcp-remote@0.1.29', 'https://x.dev/mcp', '--header', 'Authorization:${AUTH}'], env: { AUTH: 'Bearer abcdef123456' } },
+    { command: 'docker', args: ['run', '-i', '-e', 'SLACK_TOKEN=abcdef123456', 'mcp/slack:1.0.2'] },
   ]) assert.deepEqual(titles({ s: spec }), ['A secret is written in the file'], JSON.stringify(spec));
 });
 
@@ -31,6 +34,8 @@ test('secrets: references, placeholders and normal settings are left alone', () 
     { command: 'node', args: ['s.js'], env: { API_KEY: 'YOUR_API_KEY' } },
     { url: 'https://x.dev/mcp', headers: { Authorization: 'Bearer ${TOKEN}' } },
     { command: 'node', args: ['s.js'], env: { LOG_LEVEL: 'debug', MAX_TOKENS: '4096' } },
+    { command: 'node', args: ['s.js'], env: { TOKEN_LIMIT: '200000', TOKEN_FILE: 'keys.json', GOOGLE_TOKEN_PATH: '/Users/me/token.json' } },
+    { command: 'docker', args: ['run', '-i', '-e', 'SLACK_TOKEN=${SLACK_TOKEN}', 'mcp/slack:1.0.2'] },
     { command: 'node', args: ['s.js'], env: { DATABASE_URL: 'postgres://app:${DB_PASSWORD}@db.local/shop' } },
   ]) assert.deepEqual(titles({ s: spec }), [], JSON.stringify(spec));
 });

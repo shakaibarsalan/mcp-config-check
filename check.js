@@ -78,9 +78,14 @@ const isLocal = (u) => /^[a-z]+:\/\/(localhost|127\.\d+\.\d+\.\d+|\[::1\]|0\.0\.
 const isReference = (v) => /\$\{[^}]+\}|^\$[A-Z_]\w*$|^%[A-Z_]\w*%$/i.test(v);
 const isPlaceholder = (v) => /^(<.*>|\[.*\]|x{3,}|\*{3,}|\.{3}|your[ _-].*|.*(insert|replace|change|add)[ _-]?(me|your|here).*|example|placeholder|todo|none|null|true|false|\d{1,5}|)$/i.test(v.trim());
 
+// A path to a key file or a plain number is a setting, not a key.
+const isSetting = (v) => /^(\d+|(\.{0,2}|~|[a-z]:)[\\/][^\s]*)$/i.test(v.trim());
+
 export const mask = (v) => (v.length >= 14 ? `${v.slice(0, 4)}…${v.slice(-2)}` : '••••••');
 
 const SECRET_NAME = /(token|secret|passw(or)?d|pwd|api[_-]?key|access[_-]?key|private[_-]?key|credential|authorization|cookie|[_-]key$|^key$|[_-]pat$)/i;
+const SETTING_NAME = /[_-](path|file|dir|url|uri|limit|count|length|size|ttl|expiry|name|type|mode)$/i;
+const LOGIN_VALUE = /^(bearer|basic|token)\s+\S{6,}$/i;
 const KNOWN_SECRET = [
   [/gh[pousr]_[A-Za-z0-9]{16,}|github_pat_\w{16,}/, 'a GitHub token'],
   [/sk-ant-[\w-]{10,}/, 'an Anthropic key'],
@@ -184,24 +189,26 @@ export function checkServer(name, spec) {
       `This looks like ${kind}. Everyone who gets this file gets the key: teammates, backups, a public repo.`,
       'Put it in an environment variable and point to it: ${NAME} in Claude Code, ${env:NAME} in Cursor, ${input:name} in VS Code. If this file was ever shared, make a new key.', value);
   };
-  const plain = (v) => typeof v === 'string' && !isReference(v) && !isPlaceholder(v.replace(/^Bearer\s+/i, ''));
+  const plain = (v) => typeof v === 'string' && !isReference(v) && !isSetting(v) && !isPlaceholder(v.replace(/^(bearer|basic|token)\s+/i, ''));
+  const isKey = (name, value) => plain(value) && (KNOWN_SECRET.some(([re]) => re.test(value)) || LOGIN_VALUE.test(value) || (SECRET_NAME.test(name) && !SETTING_NAME.test(name)));
   for (const [group, label] of [[spec.env, ''], [spec.headers, 'header ']]) {
     for (const [key, value] of Object.entries(group && typeof group === 'object' ? group : {})) {
       if (!plain(value)) continue;
       const inUrl = value.match(/^[a-z][\w+.-]*:\/\/[^\s:/@]+:([^\s@/]+)@/i)?.[1];
       if (inUrl && plain(inUrl)) secret(`${label}${key}, password in the address`, inUrl);
-      else if (SECRET_NAME.test(key) || KNOWN_SECRET.some(([re]) => re.test(value))) secret(`${label}${key}`, value);
+      else if (isKey(key, value)) secret(`${label}${key}`, value);
     }
   }
   args.concat(url ?? []).forEach((arg, i, all) => {
     const inUrl = arg.match(/[a-z][\w+.-]*:\/\/[^\s:/@]+:([^\s@/]+)@/i)?.[1];
     const inQuery = arg.match(/[?&](?:api[_-]?key|access[_-]?token|token|key|secret)=([^&\s]+)/i)?.[1];
-    const flag = arg.match(/^--?([\w-]+)=(.+)$/);
+    // --api-key=x, docker's -e API_KEY=x and a header like "Authorization: Bearer x"
+    const pair = arg.match(/^(-{0,2}[\w-]+)=(.+)$/) ?? arg.match(/^([\w-]+):\s*(?!\/\/)(.+)$/);
     const next = /^--?[\w-]+$/.test(arg) && SECRET_NAME.test(arg) ? all[i + 1] : null;
     if (inUrl && plain(inUrl)) secret('password in the address', inUrl);
     else if (inQuery && plain(inQuery)) secret('key in the address', inQuery);
-    else if (flag && SECRET_NAME.test(flag[1]) && plain(flag[2])) secret(`--${flag[1]}`, flag[2]);
-    else if (next && !next.startsWith('-') && plain(next)) secret(arg, next);
+    else if (pair && isKey(pair[1], pair[2])) secret(pair[1], pair[2]);
+    else if (next && !next.startsWith('-') && isKey(arg, next)) secret(arg, next);
     else {
       const known = KNOWN_SECRET.map(([re]) => arg.match(re)?.[0]).find(Boolean);
       if (known && plain(arg) && !SECRET_NAME.test(all[i - 1] ?? '')) secret('in the arguments', known);

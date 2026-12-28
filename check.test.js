@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkConfig, packageOf, widePath, toMarkdown } from './check.js';
+import { checkConfig, packageOf, widePath, toMarkdown, unfold } from './check.js';
 
 const run = (servers) => checkConfig(JSON.stringify({ mcpServers: servers }));
 const titles = (servers) => run(servers).findings.map((f) => f.title);
@@ -109,4 +109,10 @@ test('input: comments, trailing commas, fragments, VS Code and nested configs', 
   assert.match(checkConfig('{ "mcpServers": { "a": ').error, /valid JSON/);
   assert.match(checkConfig('{"theme":"dark"}').error, /No MCP servers/);
   assert.match(checkConfig('[mcp_servers.a]\ncommand = "npx"').error, /TOML/);
+});
+
+test('a config on one line is shown on several lines, anything else stays as pasted', () => {
+  assert.equal(unfold('{"mcpServers":{"a":{"url":"https://a.dev/mcp"}}}').split('\n').length, 7);
+  assert.equal(unfold(' {"a":1}\n'), '{\n  "a": 1\n}');
+  for (const t of ['', '   ', '"text"', '42', '{"a":1,}', '{"a":1} // mine', '{\n"a":1}', '{"a":']) assert.equal(unfold(t), null, t);
 });

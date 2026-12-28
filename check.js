@@ -54,6 +54,16 @@ export function parseConfig(text) {
   return { error: `This isn't valid JSON yet.${line ? ` Look near line ${line}.` : ''} Often it's a missing comma, quote or bracket.` };
 }
 
+// A config pasted as one long line is hard to read. Returns it on several lines,
+// or null when it should stay exactly as pasted (comments, trailing commas, several lines).
+export function unfold(text) {
+  if (/[\r\n]/.test(text.trim())) return null;
+  try {
+    const value = JSON.parse(text);
+    return value && typeof value === 'object' ? JSON.stringify(value, null, 2) : null;
+  } catch { return null; }
+}
+
 const urlOf = (s) => [s.url, s.serverUrl, s.httpUrl].find((u) => typeof u === 'string');
 const isServer = (v) => v && typeof v === 'object' && !Array.isArray(v) && (typeof v.command === 'string' || urlOf(v));
 

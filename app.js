@@ -1,4 +1,4 @@
-import { checkConfig, toMarkdown, THREATS } from './check.js';
+import { checkConfig, toMarkdown, unfold, THREATS } from './check.js';
 
 const $ = (id) => document.getElementById(id);
 const input = $('input');
@@ -116,7 +116,16 @@ function render() {
 }
 
 const set = (text) => { input.value = text; input.scrollTop = 0; render(); };
-input.addEventListener('input', render);
+input.addEventListener('input', (e) => {
+  const typed = e.inputType && !/^insertFrom(Paste|Drop)/.test(e.inputType);
+  const lines = typed ? null : unfold(input.value);
+  if (!lines) return render();
+  input.select();
+  // insertText keeps Undo working and sends its own input event, which renders.
+  if (!document.execCommand('insertText', false, lines)) { input.value = lines; render(); }
+  input.setSelectionRange(0, 0);
+  input.scrollTo(0, 0);
+});
 input.addEventListener('scroll', () => { $('numbers').scrollTop = input.scrollTop; });
 $('risky').addEventListener('click', () => set(RISKY));
 $('safer').addEventListener('click', () => set(SAFER));

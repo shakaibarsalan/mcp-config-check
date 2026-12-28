@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Is your MCP setup safe? Check your config</title>
+<meta name="description" content="Paste your MCP config and see what could go wrong: keys in plain text, versions that change, servers that can open your whole disk. Nothing leaves your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231c1917'/%3E%3Cpath d='M8 17l5 5L24 10' fill='none' stroke='%23f59e0b' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Is your MCP setup safe?</h1>
+  <p class="lead">Every server in your MCP config runs code and holds keys. Paste the file and see what to fix first.</p>
+  <p class="private"><strong>Nothing you paste leaves your browser.</strong> This page has switched off its own network access and saves nothing.</p>
+</header>
+
+<main>
+  <section class="config" aria-labelledby="config-title">
+    <div class="bar">
+      <h2 id="config-title">Your config <span id="tag" class="tag">Example</span></h2>
+      <div class="buttons">
+        <button type="button" id="clear" class="main">Paste your own</button>
+        <button type="button" id="risky">Risky example</button>
+        <button type="button" id="safer">Safer example</button>
+      </div>
+    </div>
+    <div class="editor">
+      <pre id="numbers" aria-hidden="true"></pre>
+      <textarea id="input" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Your MCP config" aria-describedby="where" placeholder='{ "mcpServers": { … } }'></textarea>
+    </div>
+    <p id="where" class="where">Where to find it: <code>.mcp.json</code> (Claude Code), <code>claude_desktop_config.json</code> (Claude Desktop), <code>.cursor/mcp.json</code> (Cursor), <code>.vscode/mcp.json</code> (VS Code).</p>
+  </section>
+
+  <section class="report" aria-labelledby="headline">
+    <div aria-live="polite">
+      <h2 id="headline"></h2>
+      <p id="summary"></p>
+    </div>
+    <ol id="threats" class="threats"></ol>
+    <ul id="findings" class="findings"></ul>
+    <button type="button" id="copy" class="main copy">Copy as a checklist</button>
+  </section>
+</main>
+
+<section class="limits" aria-labelledby="limits-title">
+  <h2 id="limits-title">What a config can't tell you</h2>
+  <dl>
+    <div><dt>What the code really does</dt><dd>This page never opens the package. Read the source, or have someone review it.</dd></div>
+    <div><dt>What the tool descriptions say</dt><dd>They can hide instructions for the agent, and they only appear once the server runs.</dd></div>
+    <div><dt>How much a key is allowed to do</dt><dd>Give each server its own key with the fewest rights it needs.</dd></div>
+  </dl>
+</section>
+
+<footer>
+  <p>T1 to T6 are the threat classes from the <a href="https://ctaio.dev/en/ai-security/mcp-security/">ctaio.dev guide to MCP security</a>. Made for its readers by <a href="https://shakaib.dev">Shakaib Arsalan</a>. <a href="https://github.com/shakaibarsalan/mcp-config-check">Code and tests</a>.</p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
